@@ -120,6 +120,7 @@
   .brow .nm{font-weight:bold;font-size:15.5px;letter-spacing:1px}
   .brow .dt{font-size:12px;color:var(--sub);line-height:1.5}
   .brow .dt b{color:#5a8f6a}
+  .brow .own{display:inline-block;margin-top:3px;font-size:11.5px;font-weight:bold;color:#fff;background:#e8a07f;border-radius:999px;padding:1px 9px;letter-spacing:.5px}
   .brow .buy{
     flex:none;min-width:86px;height:38px;padding:0 10px;border-radius:999px;
     background:var(--rose);color:#fff;font-weight:bold;font-size:14px;box-shadow:0 3px 0 var(--rosed);
@@ -1194,7 +1195,7 @@ function openBuild(i){
     const d=document.createElement('div'); d.className='brow';
     d.innerHTML=`<canvas width="156" height="132"></canvas>
       <div class="info"><div class="nm">${T.name}</div>
-      <div class="dt">每分鐘 <b>${fmtRate(T.rate)}</b> 錢幣<br>施工 ${fmtTime(T.time)}</div></div>
+      <div class="dt">每分鐘 <b>${fmtRate(T.rate)}</b> 錢幣<br>施工 ${fmtTime(T.time)}</div><div class="own"></div></div>
       <button class="buy">${COIN_SVG}<span></span></button>`;
     const g=d.querySelector('canvas').getContext('2d');
     drawShop(g,t,1,78,124,1,Math.min(.82,110/bldH(t,1)));
@@ -1213,6 +1214,8 @@ function refreshBuild(){
   [...$('buildList').children].forEach(d=>{
     const t=+d.dataset.t, cost=buildCost(t);
     d.querySelector('.buy span').textContent=fmtShort(cost);
+    const n=countType(t), own=d.querySelector('.own');
+    own.textContent=n?`已蓋 ${n} 間`:''; own.style.display=n?'inline-block':'none';
     d.querySelector('.buy').classList.toggle('no',S.money<cost||busy>=S.crews);
   });
 }
