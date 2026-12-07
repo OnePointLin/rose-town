@@ -393,7 +393,12 @@ if(!S.stats){
   for(const k in S.shops){ const sh=S.shops[k]; if(sh.open){ n++; const id=TYPES[sh.t].id; if(!ids.includes(id)) ids.push(id); } }
   S.stats={opened:n,kinds:ids};
 }
-if(!S.ach){ S.ach={}; S.achNew=0; achFirstRun=true; }
+let achMigrate=false;
+if(!S.ach){ S.ach={}; S.achNew=0; achFirstRun=true; S.achV=2; }
+if((S.achV||1)<2){
+  for(const k in S.ach) if(/^open\d+$/.test(k)||k==='full') delete S.ach[k];
+  S.achV=2; achMigrate=true;
+}
 function save(){ S.at=Date.now(); try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){} }
 
 /* ================= 計算 ================= */
@@ -1316,17 +1321,15 @@ $('homeBtn').addEventListener('click',()=>{ if(running){ vel.x=vel.y=0; focusLot
 /* ================= 成就 ================= */
 const ACH_CAT=[
   {id:'pop',  name:'居民',   col:'#f28fb7'},
-  {id:'open', name:'開幕',   col:'#5cc3b0'},
   {id:'kind', name:'店家收集',col:'#a37ad8'},
   {id:'lv',   name:'升級',   col:'#6f8fd6'},
   {id:'coin', name:'收入',   col:'#f2b33c'},
-  {id:'town', name:'小鎮',   col:'#e8876c'},
+  {id:'town', name:'小鎮',   col:'#5cc3b0'},
 ];
 const ACH=[];
 function maxLvCount(lv){ let n=0; for(const k in S.shops){ const sh=S.shops[k]; if(sh.open&&sh.lv>=lv) n++; } return n; }
 function openCount(){ let n=0; for(const k in S.shops) if(S.shops[k].open) n++; return n; }
 [10,50,100,300,500,1000,2000,3000].forEach(n=>ACH.push({id:'pop'+n,cat:'pop',t:`第 ${fmt(n)} 位居民入住`,d:`小鎮居民達到 ${fmt(n)} 人`,v:()=>popCache,goal:n}));
-[1,5,10,20,35,50,100].forEach(n=>ACH.push({id:'open'+n,cat:'open',t:n===1?'第一間店開幕':`第 ${n} 間店開幕`,d:`累計開幕 ${n} 間店`,v:()=>S.stats.opened,goal:n}));
 [[3,'小小商店街'],[8,'熱鬧商店街'],[15,'什麼都有的小鎮'],[TYPES.length,'店家大集合']].forEach(q=>ACH.push({id:'kind'+q[0],cat:'kind',t:q[1],d:q[0]===TYPES.length?`${TYPES.length} 種店全部開過`:`開過 ${q[0]} 種不同的店`,v:()=>S.stats.kinds.length,goal:q[0]}));
 ACH.push({id:'first_dept',cat:'kind',t:'第一間百貨公司',d:'讓百貨公司開幕',v:()=>S.stats.kinds.includes('dept')?1:0,goal:1});
 ACH.push({id:'first_hotel',cat:'kind',t:'小鎮大飯店',d:'讓大飯店開幕',v:()=>S.stats.kinds.includes('hotel')?1:0,goal:1});
@@ -1334,9 +1337,12 @@ ACH.push({id:'lv5',cat:'lv',t:'越開越大',d:'把一間店升到 Lv 5',v:()=>m
 ACH.push({id:'lv10',cat:'lv',t:'第一間滿級店',d:'把一間店升到 Lv 10',v:()=>maxLvCount(10),goal:1});
 ACH.push({id:'lv10x5',cat:'lv',t:'滿級五連發',d:'同時有 5 間 Lv 10 的店',v:()=>maxLvCount(10),goal:5});
 ACH.push({id:'lv10x20',cat:'lv',t:'滿級商店街',d:'同時有 20 間 Lv 10 的店',v:()=>maxLvCount(10),goal:20});
+ACH.push({id:'lv10all',cat:'lv',t:'所有店家滿級',d:`${LOTS.length-1} 間店全部升到 Lv 10`,v:()=>maxLvCount(10),goal:LOTS.length-1});
 [1e4,1e5,1e6,1e7,1e8,1e9].forEach(n=>ACH.push({id:'coin'+n,cat:'coin',t:`收入 ${fmtShort(n)}`,d:`累計收到 ${fmtShort(n)} 錢幣`,v:()=>S.total,goal:n}));
+[1,5,10,15,20,25,30,LOTS.length-1].forEach(n=>ACH.push({id:'lots'+n,cat:'town',
+  t:n===LOTS.length-1?'小鎮滿滿':`${n} 塊空地開了店`,
+  d:n===LOTS.length-1?`${n} 塊空地全部開了店`:`同時有 ${n} 間店在營業`,v:()=>openCount(),goal:n}));
 ACH.push({id:'crew5',cat:'town',t:'施工隊全員到齊',d:`擁有 ${MAX_CREW} 隊施工隊`,v:()=>S.crews,goal:MAX_CREW});
-ACH.push({id:'full',cat:'town',t:'小鎮滿滿',d:`${LOTS.length-1} 塊空地全部開了店`,v:()=>openCount(),goal:LOTS.length-1});
 
 let achSilent=0, achQueue=[], achShowing=false;
 function checkAch(silent){
@@ -1733,7 +1739,9 @@ function init(){
   for(const w of walkers){ const n=Math.random()*60; for(let s=0;s<n;s++){ /* spread out along the way */ const p=w.path[0]; if(!p) break; const dx=p.x-w.x, dy=p.y-w.y, d=Math.hypot(dx,dy), st=Math.min(d,w.speed); if(d<=st){ w.x=p.x; w.y=p.y; w.path.shift(); if(!w.path.length) nextGoal(w); } else { w.x+=dx/d*st; w.y+=dy/d*st; } } }
   focusLot(PL,true);
   refreshTop();
-  popCache=popOf(); achSilent=checkAch(true); refreshAchDot();
+  popCache=popOf();
+  if(achFirstRun||achMigrate) achSilent=checkAch(true);
+  refreshAchDot();
   save();
   let last=performance.now();
   function frame(now){
