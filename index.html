@@ -142,6 +142,41 @@
   #title p{color:var(--sub);margin:8px 0 26px;letter-spacing:2px;font-size:15px}
   #title .mbtn{width:210px}
 
+  #achBtn{
+    position:fixed;z-index:5;left:calc(env(safe-area-inset-left) + 12px);
+    bottom:calc(env(safe-area-inset-bottom) + 14px);
+    width:50px;height:50px;border-radius:50%;
+    background:rgba(255,250,243,.93);box-shadow:0 4px 0 rgba(150,120,90,.25);
+    display:flex;align-items:center;justify-content:center;transition:bottom .22s;
+  }
+  #achBtn svg{width:32px;height:32px}
+  #achBtn:active{transform:translateY(2px)}
+  #achDot{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#e0524a;color:#fff;
+    font-size:12px;font-weight:bold;display:none;align-items:center;justify-content:center;border:2px solid #fffaf3}
+  #achPop{
+    position:fixed;z-index:45;left:50%;top:calc(env(safe-area-inset-top) + 58px);
+    transform:translate(-50%,-24px) scale(.9);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;
+    display:flex;align-items:center;gap:10px;white-space:nowrap;
+    background:linear-gradient(180deg,#fffaf0,#fff0d4);border:3px solid #f5d38a;border-radius:20px;box-shadow:0 5px 0 #ecc77a;
+    padding:7px 20px 7px 9px;
+  }
+  #achPop.on{opacity:1;transform:translate(-50%,0) scale(1)}
+  #achPop svg{width:42px;height:42px;flex:none}
+  #achPop small{display:block;font-size:11.5px;color:#c9902c;font-weight:bold;letter-spacing:3px}
+  #achPop b{display:block;font-size:16.5px;letter-spacing:1px}
+  .acat{font-size:13px;font-weight:bold;color:var(--sub);margin:12px 4px 6px;letter-spacing:2px}
+  .arow{display:flex;align-items:center;gap:10px;background:#fff;border:2.5px solid var(--line);border-radius:16px;padding:7px 10px 7px 8px;margin-bottom:7px}
+  .arow svg{width:40px;height:40px;flex:none}
+  .arow .info{flex:1;min-width:0}
+  .arow .t{font-weight:bold;font-size:14.5px;letter-spacing:.5px}
+  .arow .d{font-size:12px;color:var(--sub);margin-top:1px}
+  .arow .pb{height:6px;background:#f1e4d6;border-radius:9px;margin-top:5px;overflow:hidden}
+  .arow .pb i{display:block;height:100%;background:#f5c34e;border-radius:9px}
+  .arow .when{flex:none;font-size:11.5px;font-weight:bold;color:#c9902c}
+  .arow.off{background:#faf6f0}
+  .arow.off .t{color:#b3a291}
+  .arow.done{border-color:#f5d38a;background:#fffbf0}
+
   .toast{
     position:fixed;left:50%;z-index:40;top:calc(env(safe-area-inset-top) + 62px);
     transform:translateX(-50%) translateY(-10px);opacity:0;pointer-events:none;white-space:nowrap;
@@ -193,6 +228,19 @@
   </svg>
 </button>
 
+<button id="achBtn" aria-label="小鎮成就">
+  <svg viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M9 5 H23 V12 C23 17 20 20 16 20 C12 20 9 17 9 12Z" fill="#ffd25a"/>
+    <path d="M9 7 H5 C5 12 7 14 10 14 M23 7 H27 C27 12 25 14 22 14" fill="none" stroke="#f2b33c" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="14" y="19" width="4" height="5" fill="#f2b33c"/>
+    <rect x="10" y="24" width="12" height="4" rx="2" fill="#e8876c"/>
+    <path d="M16 8.5 L17.2 11 L19.8 11.3 L17.9 13.1 L18.4 15.7 L16 14.4 L13.6 15.7 L14.1 13.1 L12.2 11.3 L14.8 11Z" fill="#fff3c4"/>
+  </svg>
+  <span id="achDot"></span>
+</button>
+
+<div id="achPop"><span id="achPopIco"></span><div><small>成就達成</small><b id="achPopT"></b></div></div>
+
 <div id="sheet">
   <canvas id="shIcon" width="132" height="132"></canvas>
   <div class="shInfo">
@@ -222,6 +270,16 @@
     <div class="desc" id="buildDesc"></div>
     <div id="buildList"></div>
     <div class="btnrow"><button class="mbtn ghost" data-close>先不蓋</button></div>
+  </div>
+</div>
+
+<!-- 成就 -->
+<div class="modal" id="achModal">
+  <div class="panel">
+    <h3>小鎮成就</h3>
+    <div class="desc" id="achDesc" style="margin-bottom:2px"></div>
+    <div id="achList"></div>
+    <div class="btnrow"><button class="mbtn ghost" data-close>關閉</button></div>
   </div>
 </div>
 
@@ -329,6 +387,13 @@ function load(){
 const loaded=load();
 S=loaded||newSave();
 const isReturning=!!loaded;
+let achFirstRun=false;
+if(!S.stats){
+  const ids=[]; let n=0;
+  for(const k in S.shops){ const sh=S.shops[k]; if(sh.open){ n++; const id=TYPES[sh.t].id; if(!ids.includes(id)) ids.push(id); } }
+  S.stats={opened:n,kinds:ids};
+}
+if(!S.ach){ S.ach={}; S.achNew=0; achFirstRun=true; }
 function save(){ S.at=Date.now(); try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){} }
 
 /* ================= 計算 ================= */
@@ -1080,6 +1145,8 @@ function openShop(i){
   const sh=S.shops[i], now=Date.now();
   if(!sh||sh.open||sh.done>now) return;
   sh.open=true; sh.bank=0; sh.since=now;
+  S.stats.opened++;
+  if(!S.stats.kinds.includes(TYPES[sh.t].id)) S.stats.kinds.push(TYPES[sh.t].id);
   const L=LOTS[i];
   confetti(L.x+LW/2,L.y+LH-70);
   burst(L.x+LW/2,L.y+LH-30,['#ff8fb5','#ffd36a','#ffffff'],14,90);
@@ -1109,6 +1176,7 @@ function select(i){
   if(i==null){ $('sheet').classList.remove('on'); }
   else{ $('sheet').classList.add('on'); renderSheet(); setTimeout(()=>{ if(sel===i) keepVisible(LOTS[i]); },30); }
   $('homeBtn').style.bottom=sheetOn()?`calc(env(safe-area-inset-bottom) + ${$('sheet').offsetHeight+24}px)`:'';
+  $('achBtn').style.bottom=$('homeBtn').style.bottom;
 }
 const COIN_SVG='<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="11" fill="#ffe27a"/><circle cx="14" cy="14" r="7" fill="none" stroke="#fff6c8" stroke-width="2.4"/></svg>';
 function renderSheet(){
@@ -1245,6 +1313,92 @@ $('crewBtn').addEventListener('click',()=>{
 });
 $('homeBtn').addEventListener('click',()=>{ if(running){ vel.x=vel.y=0; focusLot(PL); } });
 
+/* ================= 成就 ================= */
+const ACH_CAT=[
+  {id:'pop',  name:'居民',   col:'#f28fb7'},
+  {id:'open', name:'開幕',   col:'#5cc3b0'},
+  {id:'kind', name:'店家收集',col:'#a37ad8'},
+  {id:'lv',   name:'升級',   col:'#6f8fd6'},
+  {id:'coin', name:'收入',   col:'#f2b33c'},
+  {id:'town', name:'小鎮',   col:'#e8876c'},
+];
+const ACH=[];
+function maxLvCount(lv){ let n=0; for(const k in S.shops){ const sh=S.shops[k]; if(sh.open&&sh.lv>=lv) n++; } return n; }
+function openCount(){ let n=0; for(const k in S.shops) if(S.shops[k].open) n++; return n; }
+[10,50,100,300,500,1000,2000,3000].forEach(n=>ACH.push({id:'pop'+n,cat:'pop',t:`第 ${fmt(n)} 位居民入住`,d:`小鎮居民達到 ${fmt(n)} 人`,v:()=>popCache,goal:n}));
+[1,5,10,20,35,50,100].forEach(n=>ACH.push({id:'open'+n,cat:'open',t:n===1?'第一間店開幕':`第 ${n} 間店開幕`,d:`累計開幕 ${n} 間店`,v:()=>S.stats.opened,goal:n}));
+[[3,'小小商店街'],[8,'熱鬧商店街'],[15,'什麼都有的小鎮'],[TYPES.length,'店家大集合']].forEach(q=>ACH.push({id:'kind'+q[0],cat:'kind',t:q[1],d:q[0]===TYPES.length?`${TYPES.length} 種店全部開過`:`開過 ${q[0]} 種不同的店`,v:()=>S.stats.kinds.length,goal:q[0]}));
+ACH.push({id:'first_dept',cat:'kind',t:'第一間百貨公司',d:'讓百貨公司開幕',v:()=>S.stats.kinds.includes('dept')?1:0,goal:1});
+ACH.push({id:'first_hotel',cat:'kind',t:'小鎮大飯店',d:'讓大飯店開幕',v:()=>S.stats.kinds.includes('hotel')?1:0,goal:1});
+ACH.push({id:'lv5',cat:'lv',t:'越開越大',d:'把一間店升到 Lv 5',v:()=>maxLvCount(5),goal:1});
+ACH.push({id:'lv10',cat:'lv',t:'第一間滿級店',d:'把一間店升到 Lv 10',v:()=>maxLvCount(10),goal:1});
+ACH.push({id:'lv10x5',cat:'lv',t:'滿級五連發',d:'同時有 5 間 Lv 10 的店',v:()=>maxLvCount(10),goal:5});
+ACH.push({id:'lv10x20',cat:'lv',t:'滿級商店街',d:'同時有 20 間 Lv 10 的店',v:()=>maxLvCount(10),goal:20});
+[1e4,1e5,1e6,1e7,1e8,1e9].forEach(n=>ACH.push({id:'coin'+n,cat:'coin',t:`收入 ${fmtShort(n)}`,d:`累計收到 ${fmtShort(n)} 錢幣`,v:()=>S.total,goal:n}));
+ACH.push({id:'crew5',cat:'town',t:'施工隊全員到齊',d:`擁有 ${MAX_CREW} 隊施工隊`,v:()=>S.crews,goal:MAX_CREW});
+ACH.push({id:'full',cat:'town',t:'小鎮滿滿',d:`${LOTS.length-1} 塊空地全部開了店`,v:()=>openCount(),goal:LOTS.length-1});
+
+let achSilent=0, achQueue=[], achShowing=false;
+function checkAch(silent){
+  let n=0;
+  for(const a of ACH){
+    if(S.ach[a.id]) continue;
+    if(a.v()>=a.goal){
+      S.ach[a.id]=Date.now(); n++;
+      if(!silent){ S.achNew=(S.achNew||0)+1; achQueue.push(a); }
+    }
+  }
+  if(n){ save(); refreshAchDot(); if(!silent) showAchPop(); if($('achModal').classList.contains('on')) renderAch(); }
+  return n;
+}
+function medalSVG(done,col){
+  const pts=[]; for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, r=i%2?3.2:7; pts.push((20+Math.cos(a)*r).toFixed(1)+','+(25+Math.sin(a)*r).toFixed(1)); }
+  const c1=done?col:'#ddd3c6', c2=done?'rgba(0,0,0,.15)':'rgba(0,0,0,.06)';
+  return `<svg viewBox="0 0 40 40" aria-hidden="true">
+    <path d="M11 2 H18 L23 14 H16Z" fill="${c1}"/><path d="M29 2 H22 L17 14 H24Z" fill="${c1}"/><path d="M29 2 H22 L17 14 H24Z" fill="${c2}"/>
+    <circle cx="20" cy="25" r="12.5" fill="${done?'#ffd25a':'#e6ddd2'}"/>
+    <circle cx="20" cy="25" r="9.5" fill="${done?'#ffe58a':'#efe7dc'}"/>
+    <polygon points="${pts.join(' ')}" fill="${done?'#f2b33c':'#d6c9b9'}"/>
+  </svg>`;
+}
+function catOf(a){ return ACH_CAT.find(c=>c.id===a.cat); }
+function showAchPop(){
+  if(achShowing||!achQueue.length) return;
+  const a=achQueue.shift(); achShowing=true;
+  $('achPopIco').innerHTML=medalSVG(true,catOf(a).col);
+  $('achPopT').textContent=a.t;
+  $('achPop').classList.add('on');
+  confetti(cam.x+W/2,cam.y+150);
+  setTimeout(()=>{ $('achPop').classList.remove('on'); setTimeout(()=>{ achShowing=false; showAchPop(); },350); },2600);
+}
+function refreshAchDot(){
+  const n=S.achNew||0, d=$('achDot');
+  d.textContent=n>9?'9+':n; d.style.display=n?'flex':'none';
+}
+function renderAch(){
+  const done=ACH.filter(a=>S.ach[a.id]).length;
+  $('achDesc').textContent=`已達成 ${done} / ${ACH.length}`;
+  const list=$('achList'); list.innerHTML='';
+  for(const c of ACH_CAT){
+    const h=document.createElement('div'); h.className='acat'; h.textContent=c.name; list.appendChild(h);
+    for(const a of ACH.filter(x=>x.cat===c.id)){
+      const ok=!!S.ach[a.id], r=document.createElement('div');
+      r.className='arow '+(ok?'done':'off');
+      let right='', prog='';
+      if(ok){ const dt=new Date(S.ach[a.id]); right=`<div class="when">${dt.getMonth()+1}/${dt.getDate()}</div>`; }
+      else if(a.goal>1){ const v=Math.min(a.v(),a.goal); prog=`<div class="pb"><i style="width:${Math.round(v/a.goal*100)}%"></i></div>`; right=`<div class="when" style="color:var(--sub)">${fmtShort(v)}/${fmtShort(a.goal)}</div>`; }
+      r.innerHTML=`${medalSVG(ok,c.col)}<div class="info"><div class="t">${a.t}</div><div class="d">${a.d}</div>${prog}</div>${right}`;
+      list.appendChild(r);
+    }
+  }
+}
+$('achBtn').addEventListener('click',()=>{
+  if(!running) return;
+  S.achNew=0; refreshAchDot(); save();
+  renderAch(); openModal('achModal');
+  $('achModal').querySelector('.panel').scrollTop=0;
+});
+
 /* ================= UI ================= */
 let toastT;
 function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>e.classList.remove('on'),1900); }
@@ -1255,6 +1409,7 @@ function refreshTop(){
   popCache=popOf();
   $('pop').textContent=fmt(popCache);
   $('crew').textContent=`${busyCrews(Date.now())}/${S.crews}`;
+  if(running) checkAch(false);
   if($('buildModal').classList.contains('on')) refreshBuild();
   if(sel!=null) renderSheet();
 }
@@ -1577,7 +1732,9 @@ function init(){
   for(let i=0;i<tgt;i++) spawnWalker(true);
   for(const w of walkers){ const n=Math.random()*60; for(let s=0;s<n;s++){ /* spread out along the way */ const p=w.path[0]; if(!p) break; const dx=p.x-w.x, dy=p.y-w.y, d=Math.hypot(dx,dy), st=Math.min(d,w.speed); if(d<=st){ w.x=p.x; w.y=p.y; w.path.shift(); if(!w.path.length) nextGoal(w); } else { w.x+=dx/d*st; w.y+=dy/d*st; } } }
   focusLot(PL,true);
-  refreshTop(); save();
+  refreshTop();
+  popCache=popOf(); achSilent=checkAch(true); refreshAchDot();
+  save();
   let last=performance.now();
   function frame(now){
     const dt=Math.min(.05,(now-last)/1000); last=now;
@@ -1593,6 +1750,7 @@ $('startBtn').addEventListener('click',()=>{
   running=true;
   if(backMsg){ $('backD').innerHTML=backMsg; openModal('backModal'); }
   else if(!isReturning) setTimeout(()=>toast('點一塊空地，蓋第一間店'),600);
+  if(achFirstRun&&achSilent) setTimeout(()=>toast(`小鎮成就開放了，已經達成 ${achSilent} 個`),backMsg?300:900);
 });
 window.addEventListener('resize',resize);
 window.addEventListener('orientationchange',()=>setTimeout(resize,200));
