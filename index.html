@@ -141,6 +141,7 @@
   #title h1{font-size:38px;letter-spacing:6px;color:#d9735a;margin-top:6px;text-shadow:3px 3px 0 #fff}
   #title p{color:var(--sub);margin:8px 0 26px;letter-spacing:2px;font-size:15px}
   #title .mbtn{width:210px}
+  #verText{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 10px);text-align:center;font-size:11.5px;color:#c4ad98;letter-spacing:1px}
 
   #achBtn{
     position:fixed;z-index:5;left:calc(env(safe-area-inset-left) + 12px);
@@ -176,6 +177,19 @@
   .arow.off{background:#faf6f0}
   .arow.off .t{color:#b3a291}
   .arow.done{border-color:#f5d38a;background:#fffbf0}
+  .arow.claim{border-color:#f2b33c;background:#fff6dc;animation:glow 1.4s ease-in-out infinite}
+  @keyframes glow{50%{box-shadow:0 0 0 4px rgba(245,195,78,.35)}}
+  .arow .rw{display:flex;align-items:center;gap:2px;font-size:11.5px;font-weight:bold;color:#c9902c;margin-top:2px}
+  .arow .rw svg,.cbtn svg,.claimAll svg,#achPop em svg{width:13px;height:13px;flex:none}
+  .arow .when small{display:block;font-size:10.5px;color:var(--sub);text-align:right}
+  .cbtn{flex:none;min-width:70px;height:42px;border-radius:999px;background:var(--rose);color:#fff;font-weight:bold;font-size:14px;letter-spacing:1px;
+    box-shadow:0 3px 0 var(--rosed);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:0 10px}
+  .cbtn small{display:flex;align-items:center;gap:2px;font-size:11.5px;letter-spacing:0}
+  .cbtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--rosed)}
+  .claimAll{display:flex;align-items:center;justify-content:center;gap:3px;margin:8px auto 0;padding:7px 16px;border-radius:999px;
+    background:var(--rose);color:#fff;font-weight:bold;font-size:14px;letter-spacing:1px;box-shadow:0 3px 0 var(--rosed)}
+  .claimAll:active{transform:translateY(2px);box-shadow:0 1px 0 var(--rosed)}
+  #achPop em{display:flex;align-items:center;gap:2px;font-style:normal;font-size:11.5px;font-weight:bold;color:#c9902c;margin-top:1px}
 
   .toast{
     position:fixed;left:50%;z-index:40;top:calc(env(safe-area-inset-top) + 62px);
@@ -239,7 +253,7 @@
   <span id="achDot"></span>
 </button>
 
-<div id="achPop"><span id="achPopIco"></span><div><small>成就達成</small><b id="achPopT"></b></div></div>
+<div id="achPop"><span id="achPopIco"></span><div><small>成就達成</small><b id="achPopT"></b><em id="achPopR"></em></div></div>
 
 <div id="sheet">
   <canvas id="shIcon" width="132" height="132"></canvas>
@@ -261,6 +275,7 @@
   <h1>玫瑰金小鎮</h1>
   <p>開店、收錢、讓小鎮熱鬧起來</p>
   <button class="mbtn" id="startBtn">開始建設</button>
+  <div id="verText"></div>
 </div>
 
 <!-- 蓋店 -->
@@ -320,6 +335,8 @@ const $=id=>document.getElementById(id);
 const PI2=Math.PI*2;
 const FONT='"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif';
 const pick=a=>a[Math.floor(Math.random()*a.length)];
+const VERSION='2026-12-08 08:10';
+$('verText').textContent='版本 '+VERSION;
 
 /* ================= 店家資料 ================= */
 const TYPES=[
@@ -1343,6 +1360,26 @@ ACH.push({id:'lv10all',cat:'lv',t:'所有店家滿級',d:`${LOTS.length-1} 間�
   t:n===LOTS.length-1?'小鎮滿滿':`${n} 塊空地開了店`,
   d:n===LOTS.length-1?`${n} 塊空地全部開了店`:`同時有 ${n} 間店在營業`,v:()=>openCount(),goal:n}));
 ACH.push({id:'crew5',cat:'town',t:'施工隊全員到齊',d:`擁有 ${MAX_CREW} 隊施工隊`,v:()=>S.crews,goal:MAX_CREW});
+const ACH_R={
+  pop10:200,pop50:1000,pop100:3000,pop300:20000,pop500:50000,pop1000:200000,pop2000:1000000,pop3000:3000000,
+  kind3:500,kind8:5000,kind15:100000,['kind'+TYPES.length]:5000000,first_dept:300000,first_hotel:2000000,
+  lv5:2000,lv10:50000,lv10x5:500000,lv10x20:5000000,lv10all:20000000,
+  coin10000:1000,coin100000:10000,coin1000000:100000,coin10000000:1000000,coin100000000:10000000,coin1000000000:100000000,
+  lots1:100,lots5:1000,lots10:10000,lots15:30000,lots20:100000,lots25:300000,lots30:1000000,['lots'+(LOTS.length-1)]:5000000,
+  crew5:200000,
+};
+ACH.forEach(a=>a.r=ACH_R[a.id]||0);
+if(!S.claimed) S.claimed={};
+function unclaimed(){ return ACH.filter(a=>S.ach[a.id]&&!S.claimed[a.id]); }
+function claimAch(list){
+  let sum=0;
+  for(const a of list){ if(!S.ach[a.id]||S.claimed[a.id]) continue; S.claimed[a.id]=Date.now(); sum+=a.r; }
+  if(!sum) return;
+  S.money+=sum;
+  burst(cam.x+W/2,cam.y+H/2,['#fff3b0','#ffd25a','#ffffff'],24,140);
+  bumpMoney(); save(); refreshTop(); refreshAchDot(); renderAch();
+  toast(`領取了 ${fmt(sum)} 錢幣`);
+}
 
 let achSilent=0, achQueue=[], achShowing=false;
 function checkAch(silent){
@@ -1351,7 +1388,7 @@ function checkAch(silent){
     if(S.ach[a.id]) continue;
     if(a.v()>=a.goal){
       S.ach[a.id]=Date.now(); n++;
-      if(!silent){ S.achNew=(S.achNew||0)+1; achQueue.push(a); }
+      if(!silent) achQueue.push(a);
     }
   }
   if(n){ save(); refreshAchDot(); if(!silent) showAchPop(); if($('achModal').classList.contains('on')) renderAch(); }
@@ -1369,38 +1406,47 @@ function medalSVG(done,col){
 }
 function catOf(a){ return ACH_CAT.find(c=>c.id===a.cat); }
 function showAchPop(){
+  if($('achModal').classList.contains('on')){ achQueue.length=0; return; }
   if(achShowing||!achQueue.length) return;
   const a=achQueue.shift(); achShowing=true;
   $('achPopIco').innerHTML=medalSVG(true,catOf(a).col);
   $('achPopT').textContent=a.t;
+  $('achPopR').innerHTML=`獎勵 ${COIN_SVG}${fmtShort(a.r)}　去成就領取`;
   $('achPop').classList.add('on');
   confetti(cam.x+W/2,cam.y+150);
-  setTimeout(()=>{ $('achPop').classList.remove('on'); setTimeout(()=>{ achShowing=false; showAchPop(); },350); },2600);
+  setTimeout(()=>{ $('achPop').classList.remove('on'); setTimeout(()=>{ achShowing=false; showAchPop(); },350); },2300);
 }
 function refreshAchDot(){
-  const n=S.achNew||0, d=$('achDot');
+  const n=unclaimed().length, d=$('achDot');
   d.textContent=n>9?'9+':n; d.style.display=n?'flex':'none';
 }
 function renderAch(){
   const done=ACH.filter(a=>S.ach[a.id]).length;
-  $('achDesc').textContent=`已達成 ${done} / ${ACH.length}`;
+  const un=unclaimed(), sum=un.reduce((t,a)=>t+a.r,0);
+  $('achDesc').innerHTML=`已達成 ${done} / ${ACH.length}`+(un.length>1?`<button class="claimAll" id="claimAll">全部領取 ${COIN_SVG}${fmtShort(sum)}</button>`:'');
+  if(un.length>1) $('claimAll').addEventListener('click',()=>claimAch(un));
   const list=$('achList'); list.innerHTML='';
   for(const c of ACH_CAT){
     const h=document.createElement('div'); h.className='acat'; h.textContent=c.name; list.appendChild(h);
     for(const a of ACH.filter(x=>x.cat===c.id)){
-      const ok=!!S.ach[a.id], r=document.createElement('div');
-      r.className='arow '+(ok?'done':'off');
+      const ok=!!S.ach[a.id], got=!!S.claimed[a.id], r=document.createElement('div');
+      r.className='arow '+(ok?(got?'done':'claim'):'off');
       let right='', prog='';
-      if(ok){ const dt=new Date(S.ach[a.id]); right=`<div class="when">${dt.getMonth()+1}/${dt.getDate()}</div>`; }
-      else if(a.goal>1){ const v=Math.min(a.v(),a.goal); prog=`<div class="pb"><i style="width:${Math.round(v/a.goal*100)}%"></i></div>`; right=`<div class="when" style="color:var(--sub)">${fmtShort(v)}/${fmtShort(a.goal)}</div>`; }
-      r.innerHTML=`${medalSVG(ok,c.col)}<div class="info"><div class="t">${a.t}</div><div class="d">${a.d}</div>${prog}</div>${right}`;
+      const rw=`<div class="rw">獎勵 ${COIN_SVG}${fmtShort(a.r)}</div>`;
+      if(ok&&got){ const dt=new Date(S.ach[a.id]); right=`<div class="when">${dt.getMonth()+1}/${dt.getDate()}<small>已領取</small></div>`; }
+      else if(ok){ right=`<button class="cbtn">領取<small>${COIN_SVG}${fmtShort(a.r)}</small></button>`; }
+      else{
+        if(a.goal>1){ const v=Math.min(a.v(),a.goal); prog=`<div class="pb"><i style="width:${Math.round(v/a.goal*100)}%"></i></div>`; right=`<div class="when" style="color:var(--sub)">${fmtShort(v)}/${fmtShort(a.goal)}</div>`; }
+      }
+      r.innerHTML=`${medalSVG(ok,c.col)}<div class="info"><div class="t">${a.t}</div><div class="d">${a.d}</div>${ok?'':rw}${prog}</div>${right}`;
+      if(ok&&!got) r.querySelector('.cbtn').addEventListener('click',()=>claimAch([a]));
       list.appendChild(r);
     }
   }
 }
 $('achBtn').addEventListener('click',()=>{
   if(!running) return;
-  S.achNew=0; refreshAchDot(); save();
+  achQueue.length=0; $('achPop').classList.remove('on');
   renderAch(); openModal('achModal');
   $('achModal').querySelector('.panel').scrollTop=0;
 });
@@ -1758,7 +1804,8 @@ $('startBtn').addEventListener('click',()=>{
   running=true;
   if(backMsg){ $('backD').innerHTML=backMsg; openModal('backModal'); }
   else if(!isReturning) setTimeout(()=>toast('點一塊空地，蓋第一間店'),600);
-  if(achFirstRun&&achSilent) setTimeout(()=>toast(`小鎮成就開放了，已經達成 ${achSilent} 個`),backMsg?300:900);
+  const unc=unclaimed().length;
+  if(unc) setTimeout(()=>toast(`有 ${unc} 個成就獎勵可以領取`),backMsg?300:900);
 });
 window.addEventListener('resize',resize);
 window.addEventListener('orientationchange',()=>setTimeout(resize,200));
