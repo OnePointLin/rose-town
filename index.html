@@ -198,6 +198,33 @@
   .claimAll:active{transform:translateY(2px);box-shadow:0 1px 0 var(--rosed)}
   #achPop em{display:flex;align-items:center;gap:2px;font-style:normal;font-size:11.5px;font-weight:bold;color:#c9902c;margin-top:1px}
 
+  .linkbtn{display:block;margin:12px auto 0;padding:8px 14px;font-size:13px;color:var(--sub);letter-spacing:1px;text-decoration:underline}
+  .mbtn[disabled]{opacity:.45;pointer-events:none}
+  .mbtn.danger{background:#e0524a;box-shadow:0 3px 0 #b8362f}
+  #resetModal{z-index:50}
+  .rsStats{background:#fff;border:2.5px solid var(--line);border-radius:14px;padding:8px 12px;font-size:13.5px;line-height:1.8;margin-bottom:4px}
+  .rsStats b{color:#d9735a}
+  .chk{display:flex;gap:9px;align-items:flex-start;font-size:14px;line-height:1.5;margin-top:12px;text-align:left}
+  .chk input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:#e0524a}
+  .rsInput{width:100%;font-size:17px;text-align:center;padding:10px;border:2.5px solid var(--line);border-radius:14px;margin-top:10px;
+    -webkit-user-select:text;user-select:text;color:var(--ink);background:#fff;outline:none;font-family:inherit}
+  .rsInput:focus{border-color:#e0524a}
+  .holdBtn{position:relative;overflow:hidden;display:block;width:100%;height:54px;margin-top:12px;border-radius:999px;background:#e9a9a2;
+    color:#fff;font-weight:bold;font-size:16px;letter-spacing:2px;border:2.5px solid #e0524a;touch-action:none;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+  .holdBtn i{position:absolute;left:0;top:0;bottom:0;width:0;background:#d03a30}
+  .holdBtn span{position:relative}
+  .rsStep{text-align:center;font-size:12px;color:var(--sub);letter-spacing:2px;margin-bottom:6px}
+  .certBox{position:relative;text-align:center;padding:16px 12px 14px;border:3px solid #e8c36a;border-radius:20px;
+    background:linear-gradient(180deg,#fffdf4,#fff3d6);box-shadow:inset 0 0 0 5px #fff8e4,inset 0 0 0 7px #f2d58a}
+  #certMedal{width:84px;height:84px;margin:0 auto 2px}
+  #certMedal svg{width:100%;height:100%}
+  .ct1{font-size:13px;letter-spacing:8px;color:#c9902c;font-weight:bold}
+  .ct2{font-size:25px;letter-spacing:3px;color:#d9735a;font-weight:bold;margin:4px 0 10px}
+  .ct3{font-size:13.5px;line-height:1.75;color:var(--ink)}
+  .ct4{margin:10px 6px 0;padding:8px 10px;background:rgba(255,255,255,.7);border-radius:12px;font-size:13px;line-height:1.8;color:var(--ink)}
+  .ct4 b{color:#d9735a}
+  .ct5{margin-top:10px;font-size:12.5px;line-height:1.7;color:var(--sub)}
+  .ct6{margin-top:10px;font-size:13px;color:#c9902c;font-weight:bold;letter-spacing:2px}
   .toast{
     position:fixed;left:50%;z-index:40;top:calc(env(safe-area-inset-top) + 62px);
     transform:translateX(-50%) translateY(-10px);opacity:0;pointer-events:none;white-space:nowrap;
@@ -287,6 +314,7 @@
   <h1>玫瑰金小鎮</h1>
   <p>開店、收錢、讓小鎮熱鬧起來</p>
   <button class="mbtn" id="startBtn">開始建設</button>
+  <button class="linkbtn" id="resetBtn" style="display:none">重新開始</button>
   <div id="verText"></div>
 </div>
 
@@ -306,7 +334,9 @@
     <h3>小鎮成就</h3>
     <div class="desc" id="achDesc" style="margin-bottom:2px"></div>
     <div id="achList"></div>
+    <button class="mbtn mint" id="certBtn" style="display:none;margin-top:12px">查看特別獎狀</button>
     <div class="btnrow"><button class="mbtn ghost" data-close>關閉</button></div>
+    <button class="linkbtn" id="resetBtn2">重新開始遊戲</button>
   </div>
 </div>
 
@@ -328,6 +358,27 @@
   </div>
 </div>
 
+<!-- 特別獎狀 -->
+<div class="modal" id="certModal">
+  <div class="panel">
+    <div class="certBox">
+      <div id="certMedal"></div>
+      <div class="ct1">特別獎狀</div>
+      <div class="ct2">玫瑰金小鎮榮譽市長</div>
+      <div class="ct3">感謝你用心經營，讓小鎮每一塊空地都開了店，<br>每一種店家都蓋過，而且每一間都升到了最高等級，<br>完成了小鎮所有的成就。</div>
+      <div class="ct4" id="certStats"></div>
+      <div class="ct5">從今天起錢幣不再有上限，店家也不再需要收錢。<br>你可以隨意拆除、重蓋，把小鎮變成喜歡的樣子。</div>
+      <div class="ct6" id="certDate"></div>
+    </div>
+    <div class="btnrow"><button class="mbtn mint" data-close>繼續經營</button></div>
+  </div>
+</div>
+
+<!-- 重新開始 -->
+<div class="modal" id="resetModal">
+  <div class="panel" style="max-width:340px" id="resetBody"></div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -347,7 +398,8 @@ const $=id=>document.getElementById(id);
 const PI2=Math.PI*2;
 const FONT='"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif';
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION='2026-12-10 08:40';
+const VERSION='2026-12-10 11:47';
+const MONEY_CAP=999999999;   // 錢幣上限（最貴的單次花費約 1.65 億，遠低於此）
 $('verText').textContent='版本 '+VERSION;
 
 /* ================= 店家資料 ================= */
@@ -428,14 +480,15 @@ if((S.achV||1)<2){
   for(const k in S.ach) if(/^open\d+$/.test(k)||k==='full') delete S.ach[k];
   S.achV=2; achMigrate=true;
 }
-function save(){ S.at=Date.now(); try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){} }
+let resetting=false;
+function save(){ if(resetting) return; S.at=Date.now(); try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){} }
 
 /* ================= 計算 ================= */
 function mult(lv){ return 1+0.5*(lv-1)+0.05*(lv-1)*(lv-1); }
 function rateOf(sh){ return TYPES[sh.t].rate*mult(sh.lv); }
 function capOf(sh){ return rateOf(sh)*CAP_MIN; }
 function storedOf(sh,now){
-  if(!sh.open||now<sh.done) return 0;
+  if(S.legend||!sh.open||now<sh.done) return 0;
   const from=Math.max(sh.since,sh.done);
   return Math.min(capOf(sh), sh.bank+rateOf(sh)*Math.max(0,now-from)/60000);
 }
@@ -1189,10 +1242,14 @@ function openShop(i){
   iconKey=''; save(); refreshTop();
 }
 function collect(L,sh,now){
-  const st=storedOf(sh,now), v=Math.floor(st);
-  if(v<1) return 0;
+  const st=storedOf(sh,now), full=Math.floor(st);
+  if(full<1) return 0;
+  const room=MONEY_CAP-S.money;
+  if(room<1){ SFX.no(); toast('錢包已滿，先花一些錢再來收'); return 0; }
+  const v=Math.min(full,room);
   S.money+=v; S.total+=v; SFX.coin(v);
   sh.bank=st-v; sh.since=now;
+  if(v<full) toast('錢包快滿了，剩下的先放在屋頂');
   const bx=L.x+LW/2, by=L.y+LH-4-bldH(sh.t,sh.lv)-18;
   floats.push({x:bx,y:by-14,text:'+'+fmtShort(v),life:0});
   burst(bx,by,['#fff3b0','#ffd25a','#ffffff'],8,70);
@@ -1233,28 +1290,28 @@ function renderSheet(){
     const total=T.time*1000, prog=1-(sh.done-now)/total;
     $('shName').innerHTML=`${T.name}<em>施工中</em>`;
     $('shL1').innerHTML=`還要 <b>${fmtTime((sh.done-now)/1000)}</b>`;
-    $('shL2').innerHTML=`開幕後每分鐘 ${fmtRate(rateOf(sh))} 錢幣`;
+    $('shL2').innerHTML=S.legend?'小鎮已圓滿，店家不再收錢':`開幕後每分鐘 ${fmtRate(rateOf(sh))} 錢幣`;
     bar.style.display='block'; bar.firstChild.style.width=Math.max(0,Math.min(100,prog*100))+'%';
     up.style.display='none';
     rm.textContent=rmArm?'確定取消？':'取消施工';
   }else if(ready){
     $('shName').innerHTML=`${T.name}<em>待開幕</em>`;
     $('shL1').innerHTML='施工完成了，<b>剪綵開幕</b>就會開始賺錢';
-    $('shL2').innerHTML=`開幕後每分鐘 ${fmtRate(rateOf(sh))} 錢幣`;
+    $('shL2').innerHTML=S.legend?'小鎮已圓滿，店家不再收錢':`開幕後每分鐘 ${fmtRate(rateOf(sh))} 錢幣`;
     bar.style.display='none';
     up.style.display='flex'; up.classList.remove('no'); up.innerHTML='<span>開幕</span>';
     rm.textContent=rmArm?'確定拆除？':'拆除';
   }else{
     const st=storedOf(sh,now);
     $('shName').innerHTML=`${T.name}<em>Lv ${sh.lv}</em>`;
-    $('shL1').innerHTML=`每分鐘 <b>${fmtRate(rateOf(sh))}</b> 錢幣`+(st>=capOf(sh)?'　<b style="color:#e0524a">屋頂滿了</b>':'');
-    $('shL2').innerHTML=sh.lv<MAX_LV?`升級後每分鐘 ${fmtRate(TYPES[sh.t].rate*mult(sh.lv+1))}`:'已經是最高等級';
+    $('shL1').innerHTML=S.legend?'小鎮已圓滿，不再收錢':`每分鐘 <b>${fmtRate(rateOf(sh))}</b> 錢幣`+(st>=capOf(sh)?'　<b style="color:#e0524a">屋頂滿了</b>':'');
+    $('shL2').innerHTML=sh.lv<MAX_LV?(S.legend?'升級不用花錢':`升級後每分鐘 ${fmtRate(TYPES[sh.t].rate*mult(sh.lv+1))}`):'已經是最高等級';
     bar.style.display='none';
     up.style.display='flex';
     if(sh.lv<MAX_LV){
       const cost=upCost(sh);
-      up.innerHTML=`<span>升級</span><small>${COIN_SVG}${fmtShort(cost)}</small>`;
-      up.classList.toggle('no',S.money<cost);
+      up.innerHTML=S.legend?`<span>升級</span><small>免費</small>`:`<span>升級</span><small>${COIN_SVG}${fmtShort(cost)}</small>`;
+      up.classList.toggle('no',!S.legend&&S.money<cost);
     }else{ up.innerHTML='<span>滿級</span>'; up.classList.add('no'); }
     rm.textContent=rmArm?'確定拆除？':'拆除';
   }
@@ -1265,7 +1322,7 @@ $('upBtn').addEventListener('click',()=>{
   if(!sh||sh.done>now) return;
   if(!sh.open){ openShop(sel); renderSheet(); return; }
   if(sh.lv>=MAX_LV){ toast('已經是最高等級了'); return; }
-  const cost=upCost(sh);
+  const cost=S.legend?0:upCost(sh);
   if(S.money<cost){ SFX.no(); toast('錢幣還不夠，去屋頂收錢吧'); return; }
   S.money-=cost; sh.bank=storedOf(sh,now); sh.since=now; sh.lv++; sh.spent+=cost;
   const L=LOTS[sel];
@@ -1279,11 +1336,13 @@ $('rmBtn').addEventListener('click',()=>{
   if(!rmArm){ rmArm=true; renderSheet(); return; }
   const now=Date.now(), L=LOTS[sel], T=TYPES[sh.t];
   if(sh.done>now){
-    S.money+=sh.spent; toast(`取消施工，退回 ${fmt(sh.spent)} 錢幣`);
+    const rf=S.legend?0:sh.spent; S.money=Math.min(MONEY_CAP,S.money+rf);
+    toast(rf?`取消施工，退回 ${fmt(rf)} 錢幣`:'取消施工了');
   }else{
     collect(L,sh,now);
-    const back=Math.floor(sh.spent*.25);
-    S.money+=back; toast(`${T.name}拆除了，拿回 ${fmt(back)} 錢幣`);
+    const back=S.legend?0:Math.floor(sh.spent*.25);
+    S.money=Math.min(MONEY_CAP,S.money+back);
+    toast(back?`${T.name}拆除了，拿回 ${fmt(back)} 錢幣`:`${T.name}拆除了`);
   }
   SFX.boom(); burst(L.x+LW/2,L.y+LH-40,['#e3d5c4','#cdbba6','#ffffff'],20,90);
   delete S.shops[sel];
@@ -1298,7 +1357,7 @@ function openBuild(i){
     const d=document.createElement('div'); d.className='brow';
     d.innerHTML=`<canvas width="156" height="132"></canvas>
       <div class="info"><div class="nm">${T.name}</div>
-      <div class="dt">每分鐘 <b>${fmtRate(T.rate)}</b> 錢幣<br>施工 ${fmtTime(T.time)}</div><div class="own"></div></div>
+      <div class="dt">${S.legend?'<b>不再收錢</b>':`每分鐘 <b>${fmtRate(T.rate)}</b> 錢幣`}<br>施工 ${fmtTime(T.time)}</div><div class="own"></div></div>
       <button class="buy">${COIN_SVG}<span></span></button>`;
     const g=d.querySelector('canvas').getContext('2d');
     drawShop(g,t,1,78,124,1,Math.min(.82,110/bldH(t,1)));
@@ -1313,20 +1372,20 @@ function openBuild(i){
 function refreshBuild(){
   if(!$('buildModal').classList.contains('on')&&buildIdx==null) return;
   const now=Date.now(), busy=busyCrews(now);
-  $('buildDesc').innerHTML=`錢幣 ${fmt(S.money)}　施工隊 ${busy}/${S.crews}`+(busy>=S.crews?'<br>施工隊都在忙，蓋好之前沒辦法開新工程':'');
+  $('buildDesc').innerHTML=`錢幣 ${S.legend?'無限':fmt(S.money)}　施工隊 ${busy}/${S.crews}`+(busy>=S.crews?'<br>施工隊都在忙，蓋好之前沒辦法開新工程':'');
   [...$('buildList').children].forEach(d=>{
-    const t=+d.dataset.t, cost=buildCost(t);
-    d.querySelector('.buy span').textContent=fmtShort(cost);
+    const t=+d.dataset.t, cost=S.legend?0:buildCost(t);
+    d.querySelector('.buy span').textContent=S.legend?'免費':fmtShort(cost);
     const n=countType(t), own=d.querySelector('.own');
     own.textContent=n?`已蓋 ${n} 間`:''; own.style.display=n?'inline-block':'none';
-    d.querySelector('.buy').classList.toggle('no',S.money<cost||busy>=S.crews);
+    d.querySelector('.buy').classList.toggle('no',(!S.legend&&S.money<cost)||busy>=S.crews);
   });
 }
 function build(t){
   const idx=buildIdx; if(idx==null||S.shops[idx]) return;
   const now=Date.now();
   if(busyCrews(now)>=S.crews){ SFX.no(); toast('施工隊都在忙，等蓋好或增加施工隊'); return; }
-  const cost=buildCost(t);
+  const cost=S.legend?0:buildCost(t);
   if(S.money<cost){ SFX.no(); toast('錢幣還不夠喔'); return; }
   S.money-=cost; SFX.build();
   const done=now+TYPES[t].time*1000;
@@ -1497,10 +1556,10 @@ function claimAch(list){
   let sum=0;
   for(const a of list){ if(!S.ach[a.id]||S.claimed[a.id]) continue; S.claimed[a.id]=Date.now(); sum+=a.r; }
   if(!sum) return;
-  S.money+=sum; SFX.claim();
+  const got=Math.min(sum,MONEY_CAP-S.money); S.money+=got; SFX.claim();
   burst(cam.x+W/2,cam.y+H/2,['#fff3b0','#ffd25a','#ffffff'],24,140);
   bumpMoney(); save(); refreshTop(); refreshAchDot(); renderAch();
-  toast(`領取了 ${fmt(sum)} 錢幣`);
+  toast(got<sum?`領取了 ${fmt(got)} 錢幣（錢包已滿）`:`領取了 ${fmt(sum)} 錢幣`);
 }
 
 let achSilent=0, achQueue=[], achShowing=false;
@@ -1514,6 +1573,7 @@ function checkAch(silent){
     }
   }
   if(n){ save(); refreshAchDot(); if(!silent) showAchPop(); if($('achModal').classList.contains('on')) renderAch(); }
+  checkLegend();
   return n;
 }
 function medalSVG(done,col){
@@ -1543,6 +1603,7 @@ function refreshAchDot(){
   d.textContent=n>9?'9+':n; d.style.display=n?'flex':'none';
 }
 function renderAch(){
+  $('certBtn').style.display=S.legend?'block':'none';
   const done=ACH.filter(a=>S.ach[a.id]).length;
   const un=unclaimed(), sum=un.reduce((t,a)=>t+a.r,0);
   $('achDesc').innerHTML=`已達成 ${done} / ${ACH.length}`+(un.length>1?`<button class="claimAll" id="claimAll">全部領取 ${COIN_SVG}${fmtShort(sum)}</button>`:'');
@@ -1579,7 +1640,7 @@ function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('on'); c
 function bumpMoney(){ const e=$('money'); e.classList.add('bump'); clearTimeout(bumpMoney.t); bumpMoney.t=setTimeout(()=>e.classList.remove('bump'),160); }
 let popCache=0;
 function refreshTop(){
-  $('money').textContent=fmt(S.money);
+  $('money').textContent=S.legend?'∞':fmt(S.money);
   popCache=popOf();
   $('pop').textContent=fmt(popCache);
   $('crew').textContent=`${busyCrews(Date.now())}/${S.crews}`;
@@ -1588,16 +1649,110 @@ function refreshTop(){
   if(sel!=null) renderSheet();
 }
 function openModal(id){ $(id).classList.add('on'); $('toast').classList.remove('on'); }
-function closeModal(id){ $(id).classList.remove('on'); if(id==='buildModal') buildIdx=null; }
+function closeModal(id){ $(id).classList.remove('on'); if(id==='buildModal') buildIdx=null; if(id==='resetModal') resetCancel(); }
 document.querySelectorAll('.modal').forEach(m=>{
-  m.addEventListener('click',e=>{ if(e.target===m||e.target.closest('[data-close]')) closeModal(m.id); });
+  m.addEventListener('click',e=>{ if((e.target===m&&m.id!=='resetModal')||e.target.closest('[data-close]')) closeModal(m.id); });
 });
 let askCb=null;
 function ask(t,d,cb){ $('askT').textContent=t; $('askD').innerHTML=d; askCb=cb; openModal('askModal'); }
 $('askOk').addEventListener('click',()=>{ closeModal('askModal'); if(askCb) askCb(); askCb=null; });
 
+/* ================= 特別獎狀 / 無限錢幣 ================= */
+function checkLegend(){
+  if(S.legend) return;
+  if(!ACH.every(a=>S.ach[a.id])) return;
+  const t=Date.now();
+  S.legend={at:t,total:S.total,pop:popOf(),shops:openCount(),kinds:S.stats.kinds.length};
+  S.legendSeen=false;
+  for(const a of ACH) if(!S.claimed[a.id]) S.claimed[a.id]=t;
+  S.money=MONEY_CAP;
+  save(); refreshAchDot(); refreshTop();
+}
+function showCert(first){
+  const L=S.legend; if(!L) return;
+  const d=new Date(L.at);
+  $('certMedal').innerHTML=medalSVG(true,'#f2b33c');
+  $('certStats').innerHTML=`居民 <b>${fmt(L.pop)}</b> 人　店家 <b>${L.shops}</b> 間<br>店家種類 <b>${L.kinds}</b> 種，全部 Lv ${MAX_LV}<br>累計收入 <b>${fmtShort(L.total)}</b> 錢幣`;
+  $('certDate').textContent=`${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日 頒發`;
+  openModal('certModal');
+  if(first){
+    S.legendSeen=true; save();
+    SFX.claim();
+    for(let k=0;k<4;k++) setTimeout(()=>confetti(cam.x+W*(.2+.2*k),cam.y+H*.35),k*300);
+  }
+}
+$('certBtn').addEventListener('click',()=>{ closeModal('achModal'); showCert(false); });
+
+/* ================= 重新開始（三道確認） ================= */
+const RESET_WORD='重新開始';
+const rs={step:0,timer:0,raf:0,t0:0};
+function resetCancel(){
+  clearInterval(rs.timer); rs.timer=0;
+  cancelAnimationFrame(rs.raf); rs.raf=0; rs.step=0;
+}
+function openReset(){
+  closeModal('achModal'); closeModal('certModal');
+  rs.step=1; renderReset(); openModal('resetModal');
+}
+function renderReset(){
+  clearInterval(rs.timer); rs.timer=0;
+  cancelAnimationFrame(rs.raf); rs.raf=0;
+  const b=$('resetBody');
+  if(rs.step===1){
+    const done=ACH.filter(a=>S.ach[a.id]).length;
+    b.innerHTML=`<div class="rsStep">第 1 步 / 共 3 步</div>
+      <h3>要重新開始嗎</h3>
+      <div class="desc">重新開始會把整個小鎮清空，<br>所有進度都會消失，而且無法復原。</div>
+      <div class="rsStats">錢幣 <b>${S.legend?'無限':fmt(S.money)}</b><br>營業中的店家 <b>${openCount()}</b> 間<br>成就 <b>${done} / ${ACH.length}</b>${S.legend?'<br>特別獎狀也會一起消失':''}</div>
+      <label class="chk"><input type="checkbox" id="rsChk"><span>我了解所有進度都會消失，沒辦法找回來</span></label>
+      <div class="btnrow"><button class="mbtn mint" data-close>先不要，保留小鎮</button><button class="mbtn danger" id="rsNext" disabled>下一步</button></div>`;
+    let left=5; const chk=$('rsChk'), nx=$('rsNext');
+    const upd=()=>{ nx.disabled=!(chk.checked&&left<=0); nx.textContent=left>0?`下一步 (${left})`:'下一步'; };
+    chk.addEventListener('change',upd); upd();
+    rs.timer=setInterval(()=>{ if(left>0){ left--; upd(); } },1000);
+    nx.addEventListener('click',()=>{ if(nx.disabled) return; rs.step=2; renderReset(); });
+  }else if(rs.step===2){
+    b.innerHTML=`<div class="rsStep">第 2 步 / 共 3 步</div>
+      <h3>輸入文字確認</h3>
+      <div class="desc">請在下面輸入「<b style="color:#e0524a">${RESET_WORD}</b>」四個字，<br>才能進入最後一步。</div>
+      <input class="rsInput" id="rsIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="${RESET_WORD}">
+      <div class="btnrow"><button class="mbtn mint" data-close>取消</button><button class="mbtn danger" id="rsNext" disabled>下一步</button></div>`;
+    const inp=$('rsIn'), nx=$('rsNext');
+    inp.addEventListener('input',()=>{ nx.disabled=inp.value.trim()!==RESET_WORD; });
+    nx.addEventListener('click',()=>{ if(nx.disabled||inp.value.trim()!==RESET_WORD) return; rs.step=3; renderReset(); });
+  }else if(rs.step===3){
+    b.innerHTML=`<div class="rsStep">第 3 步 / 共 3 步</div>
+      <h3>最後確認</h3>
+      <div class="desc">按住下面的紅色按鈕 3 秒鐘，<br>中途放開就會取消。</div>
+      <button class="holdBtn" id="holdBtn"><i></i><span>按住 3 秒重新開始</span></button>
+      <div class="btnrow"><button class="mbtn mint" data-close>我再想想</button></div>`;
+    const hb=$('holdBtn'), fill=hb.querySelector('i');
+    const stop=()=>{ cancelAnimationFrame(rs.raf); rs.raf=0; fill.style.width='0'; };
+    hb.addEventListener('pointerdown',e=>{
+      e.preventDefault(); if(rs.raf) return;
+      try{hb.setPointerCapture(e.pointerId);}catch(_){}
+      rs.t0=performance.now();
+      const tick=()=>{
+        const p=Math.min(1,(performance.now()-rs.t0)/3000);
+        fill.style.width=(p*100)+'%';
+        if(p>=1){ rs.raf=0; doReset(); return; }
+        rs.raf=requestAnimationFrame(tick);
+      };
+      rs.raf=requestAnimationFrame(tick);
+    });
+    ['pointerup','pointercancel','pointerleave'].forEach(ev=>hb.addEventListener(ev,stop));
+  }
+}
+function doReset(){
+  resetting=true;
+  try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+  location.reload();
+}
+$('resetBtn').addEventListener('click',openReset);
+$('resetBtn2').addEventListener('click',openReset);
+
 /* ================= 更新 ================= */
-let T=0, running=false, saveT=0, uiT=0, spawnT=0;
+let T=0, running=false, saveT=0, uiT=0, spawnT=0, certWait=0;
 function update(dt){
   const now=Date.now();
   // 開幕
@@ -1685,6 +1840,10 @@ function update(dt){
   floats=floats.filter(f=>f.life<1.2);
   for(const f of flyers) f.t+=dt;
   flyers=flyers.filter(f=>f.t<f.dur);
+  // 特別獎狀
+  if(S.legend&&!S.legendSeen&&!achShowing&&!achQueue.length&&!document.querySelector('.modal.on')&&!$('achPop').classList.contains('on')){
+    certWait+=dt; if(certWait>2.6){ certWait=0; showCert(true); }
+  }else certWait=0;
   // UI
   uiT+=dt; if(uiT>.25){ uiT=0; refreshTop(); }
   saveT+=dt; if(saveT>5){ saveT=0; save(); }
@@ -1883,6 +2042,7 @@ function draw(){
   loop();
 })();
 $('startBtn').textContent=isReturning?'繼續經營':'開始建設';
+$('resetBtn').style.display=isReturning?'block':'none';
 refreshSndBtns();
 
 /* ================= 啟動 ================= */
