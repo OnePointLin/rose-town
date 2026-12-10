@@ -347,7 +347,7 @@ const $=id=>document.getElementById(id);
 const PI2=Math.PI*2;
 const FONT='"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif';
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION='2026-12-08 20:15';
+const VERSION='2026-12-10 08:40';
 $('verText').textContent='版本 '+VERSION;
 
 /* ================= 店家資料 ================= */
@@ -1353,6 +1353,7 @@ $('homeBtn').addEventListener('click',()=>{ if(running){ vel.x=vel.y=0; focusLot
 let AC=null, MG=null, SG=null, noiseBuf=null;
 const mtof=m=>440*Math.pow(2,(m-69)/12);
 function audioInit(){
+  try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
   if(AC){ if(AC.state==='suspended'&&!document.hidden) AC.resume(); return; }
   try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; return; }
   const master=AC.createGain(); master.gain.value=.9; master.connect(AC.destination);
