@@ -398,7 +398,7 @@ const $=id=>document.getElementById(id);
 const PI2=Math.PI*2;
 const FONT='"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif';
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION='2026-12-10 11:47';
+const VERSION='2026-12-11 16:10';
 const MONEY_CAP=999999999;   // 錢幣上限（最貴的單次花費約 1.65 億，遠低於此）
 $('verText').textContent='版本 '+VERSION;
 
@@ -451,11 +451,13 @@ const PL=LOTS[PLAZA];
 /* ================= 存檔 ================= */
 const SAVE_KEY='rg_town_v1';
 let S;
-function newSave(){ return {money:1000,crews:2,shops:{},total:0,at:Date.now(),v:2}; }
+function newSave(){ return {money:1000,crews:2,shops:{},total:0,at:Date.now(),v:3}; }
 function load(){
   try{
     const d=JSON.parse(localStorage.getItem(SAVE_KEY));
-    if(d&&typeof d.money==='number'&&d.shops){
+    if(Array.isArray(d)){
+      if(d[0]===3&&Array.isArray(d[7])) return unpack(d);
+    }else if(d&&typeof d.money==='number'&&d.shops){
       if((d.v||1)<2){
         for(const k in d.shops){ const sh=d.shops[k]; sh.t=TYPES.findIndex(T=>T.id===OLD_IDS[sh.t]); if(sh.t<0) delete d.shops[k]; }
         d.v=2;
@@ -470,18 +472,56 @@ S=loaded||newSave();
 const isReturning=!!loaded;
 let achFirstRun=false;
 if(!S.stats){
-  const ids=[]; let n=0;
-  for(const k in S.shops){ const sh=S.shops[k]; if(sh.open){ n++; const id=TYPES[sh.t].id; if(!ids.includes(id)) ids.push(id); } }
-  S.stats={opened:n,kinds:ids};
+  const ids=[];
+  for(const k in S.shops){ const sh=S.shops[k]; if(sh.open){ const id=TYPES[sh.t].id; if(!ids.includes(id)) ids.push(id); } }
+  S.stats={kinds:ids};
 }
 let achMigrate=false;
-if(!S.ach){ S.ach={}; S.achNew=0; achFirstRun=true; S.achV=2; }
+if(!S.ach){ S.ach={}; achFirstRun=true; S.achV=2; }
 if((S.achV||1)<2){
   for(const k in S.ach) if(/^open\d+$/.test(k)||k==='full') delete S.ach[k];
   S.achV=2; achMigrate=true;
 }
 let resetting=false;
-function save(){ if(resetting) return; S.at=Date.now(); try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){} }
+/* 存檔格式 v3：單一 key，內容是一個短陣列。編號代替名稱、時間用秒或分鐘、只存有東西的格子，算得出來的都不存。
+   [版本, 錢, 施工隊, 累計收入, 存檔時間(秒), 開過的店種(位元遮罩), 旗標, 店家, 成就, 未領成就, 圓滿]
+   店家：營業中 [格,種,級,花費,開幕時間(秒),屋頂存款]　施工中或待開幕 [格,種,級,花費,完工時間(秒)]
+   成就：[編號,達成時間(分鐘),…]　編號 = ACH 陣列的順序，ACH 只能往後加，不能插中間或刪除
+   旗標：1 音樂關、2 音效關、4 已看過獎狀
+   舊版（物件格式 v1、v2）照樣讀得進來，下次存檔時自動換成這個格式 */
+function pack(){
+  let kinds=0;
+  for(const id of S.stats.kinds){ const i=TYPES.findIndex(T=>T.id===id); if(i>=0) kinds+=Math.pow(2,i); }
+  const shops=[];
+  for(const k in S.shops){
+    const s=S.shops[k];
+    shops.push(s.open?[+k,s.t,s.lv,s.spent,Math.round(s.since/1000),Math.round(s.bank)]:[+k,s.t,s.lv,s.spent,Math.round(s.done/1000)]);
+  }
+  const ach=[], un=[];
+  ACH.forEach((a,i)=>{ const t=S.ach[a.id]; if(!t) return; ach.push(i,Math.floor(t/60000)); if(!S.claimed[a.id]) un.push(i); });
+  const L=S.legend;
+  return [3,Math.round(S.money),S.crews,Math.round(S.total),Math.round(S.at/1000),kinds,
+    (S.music===false?1:0)+(S.sound===false?2:0)+(S.legendSeen?4:0),shops,ach,un,
+    L?[Math.floor(L.at/60000),Math.round(L.total),L.pop,L.shops,L.kinds]:0];
+}
+function unpack(d){
+  const kinds=[];
+  for(let i=0;i<TYPES.length;i++) if(Math.floor(d[5]/Math.pow(2,i))%2) kinds.push(TYPES[i].id);
+  const shops={};
+  for(const r of d[7]){
+    const open=r.length>5;
+    shops[r[0]]={t:r[1],lv:r[2],spent:r[3],open,since:r[4]*1000,done:open?0:r[4]*1000,bank:open?r[5]:0};
+  }
+  const f=d[6], L=d[10];
+  // 成就要等 ACH 建好才能轉回名稱，先暫存在 _ra / _ru
+  const o={v:3,money:d[1],crews:d[2],total:d[3],at:d[4]*1000,shops,stats:{kinds},ach:{},claimed:{},achV:2,_ra:d[8],_ru:d[9]};
+  if(f&1) o.music=false;
+  if(f&2) o.sound=false;
+  if(f&4) o.legendSeen=true;
+  if(L) o.legend={at:L[0]*60000,total:L[1],pop:L[2],shops:L[3],kinds:L[4]};
+  return o;
+}
+function save(){ if(resetting) return; S.at=Date.now(); try{localStorage.setItem(SAVE_KEY,JSON.stringify(pack()));}catch(e){} }
 
 /* ================= 計算 ================= */
 function mult(lv){ return 1+0.5*(lv-1)+0.05*(lv-1)*(lv-1); }
@@ -1232,7 +1272,6 @@ function openShop(i){
   const sh=S.shops[i], now=Date.now();
   if(!sh||sh.open||sh.done>now) return;
   sh.open=true; sh.bank=0; sh.since=now;
-  S.stats.opened++;
   if(!S.stats.kinds.includes(TYPES[sh.t].id)) S.stats.kinds.push(TYPES[sh.t].id);
   const L=LOTS[i];
   confetti(L.x+LW/2,L.y+LH-70);
@@ -1550,6 +1589,11 @@ const ACH_R={
   crew5:200000,
 };
 ACH.forEach(a=>a.r=ACH_R[a.id]||0);
+if(S._ra){
+  for(let i=0;i<S._ra.length;i+=2){ const a=ACH[S._ra[i]]; if(a){ S.ach[a.id]=S._ra[i+1]*60000; S.claimed[a.id]=1; } }
+  for(const i of S._ru){ const a=ACH[i]; if(a) delete S.claimed[a.id]; }
+  delete S._ra; delete S._ru;
+}
 if(!S.claimed) S.claimed={};
 function unclaimed(){ return ACH.filter(a=>S.ach[a.id]&&!S.claimed[a.id]); }
 function claimAch(list){
